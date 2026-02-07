@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"os"
 	"strconv"
 	"time"
@@ -63,4 +64,13 @@ func getenv(k, def string) string {
 		return v
 	}
 	return def
+}
+
+func (c Config) DSN() string {
+	sslMode := "disable"
+	if c.PGSSL {
+		sslMode = "require"
+	}
+	return fmt.Sprintf("postgres://%s:%s@%s:%d/%s?sslmode=%s",
+		c.PGUser, c.PGPass, c.PGHost, c.PGPort, c.PGDB, sslMode)
 }
