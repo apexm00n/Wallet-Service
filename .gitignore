@@ -1,1 +1,4 @@
 config.env
+*.log
+.DS_Store
+/wallet-service
