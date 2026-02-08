@@ -19,6 +19,7 @@ import (
 type Container struct {
 	Server *server.Server
 	Pool   *pgxpool.Pool
+	Config config.Config
 }
 
 func NewContainer(cfg config.Config, log zerolog.Logger) (*Container, error) {
@@ -57,19 +58,26 @@ func NewContainer(cfg config.Config, log zerolog.Logger) (*Container, error) {
 	// инициализация слоев 
 	repo := repository.New(pool, cfg.DBQueryTimeout)
 	svc := service.New(repo, log)
-	h := handler.New(svc, log)
-	srv := server.New(h, cfg.HTTPAddr, log)
+	h := handler.New(svc)
+	srv := server.New(h, log)
 
 	return &Container{
 		Server: srv,
 		Pool:   pool,
+		Config: cfg,
 	}, nil
 }
 
-func (c *Container) Close() {
+func (c *Container) Close() error {
+	if c.Server != nil {
+		if err := c.Server.Shutdown(); err != nil {
+			return err
+		}
+	}
 	if c.Pool != nil {
 		c.Pool.Close()
 	}
+	return nil
 }
 
 func runMigrations(cfg config.Config, log zerolog.Logger) error {
