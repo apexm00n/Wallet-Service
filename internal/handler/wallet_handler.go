@@ -65,22 +65,13 @@ func (h *WalletHandler) GetWallet(c *fiber.Ctx) error {
 }
 
 func (h *WalletHandler) CreateWallet(c *fiber.Ctx) error {
-	var req dto.CreateWalletRequest
-	if err := c.BodyParser(&req); err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(dto.ErrorResponse{Error: "invalid json"})
-	}
-
-	if req.WalletID == uuid.Nil {
-		return c.Status(fiber.StatusBadRequest).JSON(dto.ErrorResponse{Error: "invalid uuid"})
-	}
-
-	err := h.svc.Create(c.Context(), req.WalletID)
+	walletID := uuid.New()
+	err := h.svc.Create(c.Context(), walletID)
 	if err != nil {
-		if errors.Is(err, repository.ErrWalletAlreadyExists) {
-			return c.Status(fiber.StatusConflict).JSON(dto.ErrorResponse{Error: "wallet already exists"})
-		}
 		return c.Status(fiber.StatusInternalServerError).JSON(dto.ErrorResponse{Error: "internal error"})
 	}
 
-	return c.Status(fiber.StatusCreated).JSON(req)
+	return c.Status(fiber.StatusCreated).JSON(dto.CreateWalletResponse{
+		WalletID: walletID,
+	})
 }

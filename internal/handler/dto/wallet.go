@@ -17,6 +17,6 @@ type ErrorResponse struct {
 	Error string `json:"error"`
 }
 
-type CreateWalletRequest struct {
+type CreateWalletResponse struct {
 	WalletID uuid.UUID `json:"walletId"`
 }
