@@ -8,17 +8,21 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"wallet-service/internal/domain"
 )
 
 var (
-	ErrWalletNotFound     = errors.New("wallet not found")
-	ErrInsufficientFunds  = errors.New("insufficient funds")
+	ErrWalletNotFound      = errors.New("wallet not found")
+	ErrInsufficientFunds   = errors.New("insufficient funds")
+	ErrWalletAlreadyExists = errors.New("wallet already exists")
 )
 
 type WalletRepository interface {
 	Deposit(ctx context.Context, walletID uuid.UUID, amount int64) error
 	Withdraw(ctx context.Context, walletID uuid.UUID, amount int64) error
 	GetBalance(ctx context.Context, walletID uuid.UUID) (int64, error)
+	GetWallet(ctx context.Context, walletID uuid.UUID) (*domain.Wallet, error)
 	Exists(ctx context.Context, walletID uuid.UUID) (bool, error)
 	Create(ctx context.Context, walletID uuid.UUID) error
 }
@@ -85,6 +89,22 @@ func (r *walletRepo) GetBalance(ctx context.Context, walletID uuid.UUID) (int64,
 	return balance, nil
 }
 
+func (r *walletRepo) GetWallet(ctx context.Context, walletID uuid.UUID) (*domain.Wallet, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
+	defer cancel()
+	var w domain.Wallet
+	err := r.pool.QueryRow(ctx,
+		`SELECT id, balance, created_at, updated_at FROM wallets WHERE id = $1`,
+		walletID).Scan(&w.ID, &w.Balance, &w.CreatedAt, &w.UpdatedAt)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrWalletNotFound
+		}
+		return nil, err
+	}
+	return &w, nil
+}
+
 func (r *walletRepo) Exists(ctx context.Context, walletID uuid.UUID) (bool, error) {
 	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
@@ -97,8 +117,14 @@ func (r *walletRepo) Exists(ctx context.Context, walletID uuid.UUID) (bool, erro
 func (r *walletRepo) Create(ctx context.Context, walletID uuid.UUID) error {
 	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
-	_, err := r.pool.Exec(ctx,
+	result, err := r.pool.Exec(ctx,
 		`INSERT INTO wallets (id, balance) VALUES ($1, 0) ON CONFLICT (id) DO NOTHING`,
 		walletID)
-	return err
+	if err != nil {
+		return err
+	}
+	if result.RowsAffected() == 0 {
+		return ErrWalletAlreadyExists
+	}
+	return nil
 }
