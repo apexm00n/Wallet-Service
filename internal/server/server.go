@@ -2,6 +2,7 @@ package server
 
 import (
 	"wallet-service/internal/handler"
+	"wallet-service/internal/infra/middleware"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/rs/zerolog"
@@ -16,6 +17,7 @@ func New(h *handler.WalletHandler, log zerolog.Logger) *Server {
 	app := fiber.New(fiber.Config{
 		DisableStartupMessage: true,
 	})
+	app.Use(middleware.RequestMetrics(log))
 
 	api := app.Group("/api/v1")
 	

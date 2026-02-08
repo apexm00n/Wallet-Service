@@ -3,7 +3,7 @@ package dto
 import "github.com/google/uuid"
 
 type WalletRequest struct {
-	WalletID      uuid.UUID `json:"valletId"`
+	WalletID      uuid.UUID `json:"walletId"`
 	OperationType string    `json:"operationType"` 
 	Amount        int64     `json:"amount"`
 }
